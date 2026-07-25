@@ -4,8 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ApplicantTable } from '@/components/hr/ApplicantTable';
 import { ApplicantDetailPanel } from '@/components/hr/ApplicantDetailPanel';
 import { ScheduleInterviewModal } from '@/components/hr/ScheduleInterviewModal';
+import { GoogleSyncModal } from '@/components/hr/GoogleSyncModal';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Spinner } from '@/components/ui/Spinner';
+import { Button } from '@/components/ui/Button';
 import { useToast } from '@/providers';
 import type { Applicant, ApplicantStatus } from '@/lib/types';
 
@@ -20,6 +22,7 @@ export default function ApplicantsPage() {
   const [scheduleModal, setScheduleModal] = useState<Applicant | null>(null);
   const [rejectConfirm, setRejectConfirm] = useState<Applicant | null>(null);
   const [selectConfirm, setSelectConfirm] = useState<Applicant | null>(null);
+  const [googleSyncModalOpen, setGoogleSyncModalOpen] = useState(false);
   const [currentPage,   setCurrentPage]   = useState(1);
   const [statusFilter,  setStatusFilter]  = useState<ApplicantStatus | 'all'>('all');
 
@@ -136,11 +139,23 @@ export default function ApplicantsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Applicants</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Review, accept, or reject applicants. Click on a row to view full details.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Applicants</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Review, accept, or reject applicants. Click on a row to view full details.
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          onClick={() => setGoogleSyncModalOpen(true)}
+          className="inline-flex items-center gap-2 shadow-sm shrink-0"
+        >
+          <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Sync Google Sheet / Form
+        </Button>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6">
@@ -167,6 +182,13 @@ export default function ApplicantsPage() {
         onAccept={handleAccept}
         onReject={(a) => { setPanelOpen(false); setRejectConfirm(a); }}
         onHold={handleHold}
+      />
+
+      {/* Google Sheet & Form Sync Modal */}
+      <GoogleSyncModal
+        isOpen={googleSyncModalOpen}
+        onClose={() => setGoogleSyncModalOpen(false)}
+        onSyncComplete={loadApplicants}
       />
 
       {/* Schedule Interview Modal */}

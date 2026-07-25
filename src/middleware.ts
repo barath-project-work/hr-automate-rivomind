@@ -58,24 +58,38 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(signInUrl);
   }
 
-  // ── 6. Fetch the user's role ────────────────────────────────
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role_id, is_active')
-    .eq('id', user.id)
-    .single();
+  // ── 6. Fetch the user's role (Fast-path metadata check first) ──
+  let role: string = user.user_metadata?.role || '';
+  let isActive: boolean = user.user_metadata?.is_active ?? true;
 
-  // If profile not found or deactivated, sign them out
-  if (!profile || !profile.is_active) {
+  if (!role) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role_id, is_active')
+      .eq('id', user.id)
+      .single();
+
+    // If profile not found or deactivated, sign them out
+    if (!profile || !profile.is_active) {
+      const signInUrl = new URL('/sign-in', request.url);
+      const logoutResponse = NextResponse.redirect(signInUrl);
+      logoutResponse.cookies.delete('sb-access-token');
+      logoutResponse.cookies.delete('sb-refresh-token');
+      return logoutResponse;
+    }
+
+    // role_id 1 = admin, 2 = hr (matches the roles table seed data)
+    role = profile.role_id === 1 ? 'admin' : 'hr';
+    isActive = profile.is_active;
+  }
+
+  if (!isActive) {
     const signInUrl = new URL('/sign-in', request.url);
     const logoutResponse = NextResponse.redirect(signInUrl);
     logoutResponse.cookies.delete('sb-access-token');
     logoutResponse.cookies.delete('sb-refresh-token');
     return logoutResponse;
   }
-
-  // role_id 1 = admin, 2 = hr (matches the roles table seed data)
-  const role: string = profile.role_id === 1 ? 'admin' : 'hr';
 
   // ── 7. If signed in and visiting /sign-in → redirect to dashboard ──
   if (pathname === '/sign-in') {

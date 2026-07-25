@@ -94,11 +94,28 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Not authenticated.' }, { status: 401 });
     }
 
-    // Allow an admin to delete another user's avatar by passing userId in the body
+    // Allow an admin to delete another user's avatar by passing userId in the body.
+    // Only admins (role_id === 1) may do this — all others are restricted to their own avatar.
     let targetUserId = user.id;
     try {
       const body = await request.json();
-      if (body?.userId) targetUserId = body.userId;
+      if (body?.userId && body.userId !== user.id) {
+        // Verify the caller is an admin before allowing cross-user deletion
+        const supabase = await getSupabaseServerClient();
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role_id')
+          .eq('id', user.id)
+          .single();
+
+        if (!profile || profile.role_id !== 1) {
+          return NextResponse.json(
+            { success: false, error: 'Forbidden. Only admins can delete another user\'s avatar.' },
+            { status: 403 }
+          );
+        }
+        targetUserId = body.userId;
+      }
     } catch {
       // no body provided — default to current user
     }

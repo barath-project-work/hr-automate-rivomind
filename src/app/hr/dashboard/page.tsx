@@ -22,6 +22,35 @@ export default async function HRDashboard() {
 
   const firstName = profile?.full_name?.split(' ')[0] ?? 'there';
 
+  // Auto-sync/backfill any applicants with status 'interview_scheduled' missing from interviews table
+  const { data: scheduledApplicants } = await supabase
+    .from('applicants')
+    .select('id, hr_id, interview_date, interview_time, meet_link')
+    .eq('hr_id', user.id)
+    .eq('status', 'interview_scheduled');
+
+  if (scheduledApplicants && scheduledApplicants.length > 0) {
+    for (const app of scheduledApplicants) {
+      const { data: existingInterview } = await supabase
+        .from('interviews')
+        .select('id')
+        .eq('applicant_id', app.id)
+        .maybeSingle();
+
+      if (!existingInterview && app.interview_date) {
+        const meetLink = app.meet_link || `https://meet.google.com/placeholder-${app.id.slice(0, 8)}`;
+        await supabase.from('interviews').insert({
+          applicant_id: app.id,
+          hr_id: user.id,
+          interview_date: app.interview_date,
+          interview_time: app.interview_time || '10:00',
+          meet_link: meetLink,
+          status: 'scheduled',
+        });
+      }
+    }
+  }
+
   // ── Fetch stats in parallel ──────────────────────────────────
   const [
     { count: pendingCount },

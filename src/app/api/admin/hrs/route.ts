@@ -25,7 +25,7 @@ export async function GET() {
     const adminClient = getSupabaseAdminClient();
     const { data: hrs, error } = await adminClient
       .from('profiles')
-      .select('*')
+      .select('id, username, full_name, email, phone, avatar_url, role_id, is_active, created_at, updated_at')
       .eq('role_id', 2)
       .order('created_at', { ascending: false });
 
@@ -60,8 +60,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
     }
 
-    const body = await request.json();
-    const result = await createHR(body);
+    let body: Record<string, unknown>;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ success: false, error: 'Invalid or missing JSON body.' }, { status: 400 });
+    }
+    const result = await createHR((body as unknown) as Parameters<typeof createHR>[0]);
 
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error }, { status: 400 });

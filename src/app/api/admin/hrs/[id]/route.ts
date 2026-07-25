@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseServerClient } from '@/lib/supabase';
+import { getSupabaseServerClient, getSupabaseAdminClient } from '@/lib/supabase';
 import { updateHR, deleteHR } from '@/lib/auth';
 
 // Helper: verify admin and return user or error response
@@ -15,6 +15,30 @@ async function requireAdmin() {
     return { error: NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 }) };
   }
   return { user };
+}
+
+// GET /api/admin/hrs/[id] — fetch a single HR profile by ID (admin only)
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
+    const { id } = await params;
+    const adminClient = getSupabaseAdminClient();
+    const { data, error } = await adminClient
+      .from('profiles')
+      .select('id, username, full_name, email, phone, avatar_url, role_id, is_active, created_at, updated_at')
+      .eq('id', id)
+      .single();
+
+    if (error || !data) {
+      return NextResponse.json({ success: false, error: 'HR account not found.' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, data: { ...data, role: 'hr' } });
+  } catch (err) {
+    console.error('GET /api/admin/hrs/[id] error:', err);
+    return NextResponse.json({ success: false, error: 'Internal server error.' }, { status: 500 });
+  }
 }
 
 // PUT /api/admin/hrs/[id] — update HR profile
@@ -37,7 +61,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-// DELETE /api/admin/hrs/[id] — soft-delete (deactivate) HR
+// DELETE /api/admin/hrs/[id] — permanently delete HR account from profiles + auth
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin();

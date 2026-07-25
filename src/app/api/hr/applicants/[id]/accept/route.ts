@@ -32,16 +32,36 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const oldStatus = applicant.status;
+    const meetLink = `https://meet.google.com/placeholder-${id.slice(0, 8)}`;
 
-    // Update applicant status
+    // Step 1: Insert into interviews table first — if this fails, we abort before touching applicant
+    const { error: interviewError } = await supabase
+      .from('interviews')
+      .insert({
+        applicant_id: id,
+        hr_id: user.id,
+        interview_date: date,
+        interview_time: time,
+        meet_link: meetLink,
+        status: 'scheduled',
+      });
+
+    if (interviewError) {
+      console.error('Interview insert error:', interviewError);
+      return NextResponse.json(
+        { success: false, error: `Failed to create interview record: ${interviewError.message}` },
+        { status: 500 }
+      );
+    }
+
+    // Step 2: Update applicant status (safe to proceed now that interview row exists)
     const { error: updateError } = await supabase
       .from('applicants')
       .update({
         status: 'interview_scheduled',
         interview_date: date,
         interview_time: time,
-        // Meet link placeholder until Google Calendar integration
-        meet_link: `https://meet.google.com/placeholder-${id.slice(0, 8)}`,
+        meet_link: meetLink,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
@@ -51,23 +71,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ success: false, error: updateError.message }, { status: 500 });
     }
 
-    // Insert into interviews table
-    const { error: interviewError } = await supabase
-      .from('interviews')
-      .insert({
-        applicant_id: id,
-        hr_id: user.id,
-        interview_date: date,
-        interview_time: time,
-        meet_link: `https://meet.google.com/placeholder-${id.slice(0, 8)}`,
-        status: 'scheduled',
-      });
-
-    if (interviewError) {
-      console.error('Interview insert error (non-fatal):', interviewError);
-    }
-
-    // Log status history
+    // Step 3: Log status history
     await supabase.from('status_history').insert({
       applicant_id: id,
       old_status: oldStatus,
@@ -85,3 +89,4 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ success: false, error: 'Internal server error.' }, { status: 500 });
   }
 }
+

@@ -204,21 +204,34 @@ export default function AdminSettingsPage() {
         </Card>
 
         <Card>
-          <CardTitle>Google Workspace</CardTitle>
+          <CardTitle>Google Workspace &amp; Forms Integration</CardTitle>
           <CardContent className="mt-2 space-y-4">
             <div className="flex items-center justify-between py-2">
               <div>
-                <p className="text-sm font-medium text-gray-900">Google Sheets Sync</p>
-                <p className="text-xs text-gray-500">Automatic applicant sync</p>
+                <p className="text-sm font-medium text-gray-900">Google Sheets Sync Engine</p>
+                <p className="text-xs text-gray-500">Import applicants from Google Sheets</p>
               </div>
-              <span className="text-xs text-gray-400">Phase 2</span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Enabled</span>
             </div>
+
             <div className="flex items-center justify-between py-2 border-t border-gray-100">
               <div>
-                <p className="text-sm font-medium text-gray-900">Gmail Integration</p>
-                <p className="text-xs text-gray-500">Automated email sending</p>
+                <p className="text-sm font-medium text-gray-900">Google Form Real-Time Webhook</p>
+                <p className="text-xs text-gray-500">Live submission integration via Apps Script</p>
               </div>
-              <span className="text-xs text-gray-400">Phase 2</span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
+            </div>
+
+            <div className="pt-2 border-t border-gray-100">
+              <a
+                href="/hr/applicants"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-gray-900 hover:text-emerald-600 transition-colors"
+              >
+                <span>⚙️ Manage Google Sheet Sync &amp; Webhook in HR Applicants</span>
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </a>
             </div>
           </CardContent>
         </Card>

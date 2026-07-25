@@ -552,13 +552,32 @@ export async function acceptApplicant(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { success: false, error: 'Not authenticated.' };
 
-  // Update applicant status
+  const meetLink = `https://meet.google.com/placeholder-${applicantId.slice(0, 8)}`;
+
+  // Step 1: Insert into interviews table first so it appears in HR Dashboard & Interviews Page
+  const { error: interviewError } = await supabase
+    .from('interviews')
+    .insert({
+      applicant_id: applicantId,
+      hr_id: user.id,
+      interview_date: date,
+      interview_time: time,
+      meet_link: meetLink,
+      status: 'scheduled',
+    });
+
+  if (interviewError) {
+    console.error('Failed to create interview record:', interviewError);
+  }
+
+  // Step 2: Update applicant status
   const { error: applicantError } = await supabase
     .from('applicants')
     .update({
       status:         'interview_scheduled',
       interview_date: date,
       interview_time: time,
+      meet_link:      meetLink,
       updated_at:     new Date().toISOString(),
     })
     .eq('id', applicantId)
@@ -566,7 +585,7 @@ export async function acceptApplicant(
 
   if (applicantError) return { success: false, error: applicantError.message };
 
-  // Log the status change
+  // Step 3: Log the status change
   await supabase.from('status_history').insert({
     applicant_id: applicantId,
     old_status:   'accepted',

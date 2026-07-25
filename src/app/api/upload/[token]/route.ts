@@ -143,11 +143,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ success: false, error: 'Failed to save document records.' }, { status: 500 });
     }
 
-    // Mark token as used
+    // Mark this specific token as used
     await adminClient
       .from('upload_tokens')
       .update({ is_used: true })
-      .eq('applicant_id', applicant_id);
+      .eq('token', token);
 
     // Update applicant status to documents_received
     const { data: applicant } = await adminClient
