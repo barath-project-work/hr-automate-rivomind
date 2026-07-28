@@ -13,7 +13,7 @@ interface SignInFormProps {
 
 export function SignInForm({ onRequestAccess }: SignInFormProps) {
   const router = useRouter();
-  const { refreshUser } = useAuth();
+  const { setUser } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -39,8 +39,8 @@ export function SignInForm({ onRequestAccess }: SignInFormProps) {
       const result = await signIn({ username: username.trim(), password });
 
       if (result.success && result.data) {
-        // Trigger background refresh of AuthContext while navigating immediately
-        refreshUser();
+        // Set user profile in AuthContext synchronously to avoid an extra server action call
+        setUser(result.data.profile);
         router.push(result.data.redirect);
       } else {
         setError(result.error || 'Invalid username or password.');

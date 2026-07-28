@@ -32,7 +32,7 @@ function toInternalEmail(username: string): string {
  */
 export async function signIn(
   data: SignInFormData
-): Promise<ApiResponse<{ role: string; redirect: string }>> {
+): Promise<ApiResponse<{ role: string; redirect: string; profile: Profile }>> {
   if (!data.username?.trim() || !data.password) {
     return { success: false, error: 'Username and password are required.' };
   }
@@ -45,7 +45,7 @@ export async function signIn(
   const adminClient = getSupabaseAdminClient();
   const { data: profile, error: profileError } = await adminClient
     .from('profiles')
-    .select('id, role_id, is_active')
+    .select('*')
     .eq('username', username)
     .single();
 
@@ -74,11 +74,25 @@ export async function signIn(
   }
 
   // Step 3: Determine role using role_id directly (1 = admin, 2 = hr)
-  // Avoid the PostgREST foreign key join which can return null unexpectedly.
   const roleName = profile.role_id === 1 ? 'admin' : 'hr';
   const redirect = roleName === 'admin' ? '/admin/dashboard' : '/hr/dashboard';
 
-  return { success: true, data: { role: roleName, redirect } };
+  // Step 4: Sync role & active status to user_metadata asynchronously for fast middleware checks
+  adminClient.auth.admin.updateUserById(profile.id, {
+    user_metadata: {
+      role: roleName,
+      is_active: profile.is_active,
+      username: profile.username,
+      full_name: profile.full_name,
+    },
+  }).catch(() => {});
+
+  const fullProfile: Profile = {
+    ...profile,
+    role: roleName,
+  };
+
+  return { success: true, data: { role: roleName, redirect, profile: fullProfile } };
 }
 
 /**
@@ -157,7 +171,7 @@ export async function createHR(data: CreateHRFormData): Promise<ApiResponse<Prof
     email,
     password: data.password,
     email_confirm: true, // Auto-confirm so no email is needed
-    user_metadata: { username, full_name: data.full_name.trim() },
+    user_metadata: { username, full_name: data.full_name.trim(), role: 'hr', is_active: true },
   });
 
   if (authError) {

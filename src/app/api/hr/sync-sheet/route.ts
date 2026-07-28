@@ -11,19 +11,19 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const supabase = await getSupabaseServerClient();
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { user } } = await supabase.auth.getUser();
 
     const body = await req.json().catch(() => ({}));
     const { sheetUrl, rawCsv, columnMapping, hrId: passedHrId } = body;
 
     // Determine HR user ID
     let hrId = passedHrId;
-    if (!hrId && session?.user?.id) {
-      hrId = session.user.id;
+    if (!hrId && user?.id) {
+      hrId = user.id;
     }
 
     if (!hrId) {
-      // Fallback: search for first active HR account if session not active in local demo mode
+      // Fallback: search for active HR profile if no explicit session
       const adminDb = getSupabaseAdminClient();
       const { data: defaultHr } = await adminDb
         .from('profiles')
@@ -56,13 +56,25 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `Failed to fetch Google Sheet CSV (Status ${res.status}). Ensure the Google Sheet link sharing is set to 'Anyone with the link can view' or published to web.`,
+            error: `Failed to fetch Google Sheet (Status ${res.status}). Please check that the Google Sheet link sharing is set to 'Anyone with the link can view'.`,
           },
           { status: 400 }
         );
       }
 
       csvText = await res.text();
+
+      // Check if Google returned an HTML login redirect page instead of CSV
+      const trimmed = csvText.trim().toLowerCase();
+      if (trimmed.startsWith('<!doctype') || trimmed.startsWith('<html') || res.headers.get('content-type')?.includes('text/html')) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Google Sheet access denied. The sheet link returned an HTML sign-in page. Please set access permissions to 'Anyone with the link can view' in Google Sheets.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     if (!csvText || !csvText.trim()) {

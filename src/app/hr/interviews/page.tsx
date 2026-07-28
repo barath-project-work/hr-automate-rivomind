@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { InterviewCard } from '@/components/hr/InterviewCard';
+import { CompleteInterviewModal } from '@/components/hr/CompleteInterviewModal';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/providers';
 import { formatDate, formatTime } from '@/lib/utils';
@@ -24,6 +25,7 @@ export default function InterviewsPage() {
   const [interviews,  setInterviews]  = useState<Interview[]>([]);
   const [isLoading,   setIsLoading]   = useState(true);
   const [activeTab,   setActiveTab]   = useState<InterviewStatus | 'all'>('scheduled');
+  const [completingInterview, setCompletingInterview] = useState<Interview | null>(null);
 
   const loadInterviews = useCallback(async () => {
     setIsLoading(true);
@@ -46,15 +48,25 @@ export default function InterviewsPage() {
 
   useEffect(() => { loadInterviews(); }, [loadInterviews]);
 
-  const handleMarkComplete = async (id: string) => {
+  const handleCompleteSubmit = async (data: { decision: 'approve' | 'reject' | 'hold'; notes?: string }) => {
+    if (!completingInterview) return;
     try {
-      const res  = await fetch(`/api/hr/interviews/${id}/complete`, { method: 'POST' });
+      const res  = await fetch(`/api/hr/interviews/${completingInterview.id}/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
       const json = await res.json();
       if (json.success) {
-        addToast({ message: 'Interview marked as completed.', type: 'success' });
+        addToast({ message: json.message ?? 'Interview completed.', type: 'success' });
+        if (json.data?.uploadUrl) {
+          navigator.clipboard.writeText(json.data.uploadUrl).catch(() => {});
+          addToast({ message: `Upload link copied to clipboard: ${json.data.uploadUrl}`, type: 'info' });
+        }
+        setCompletingInterview(null);
         loadInterviews();
       } else {
-        addToast({ message: json.error ?? 'Failed.', type: 'error' });
+        addToast({ message: json.error ?? 'Failed to update interview.', type: 'error' });
       }
     } catch {
       addToast({ message: 'Failed to mark interview as completed.', type: 'error' });
@@ -119,11 +131,26 @@ export default function InterviewsPage() {
                 meet_link: interview.meet_link,
                 status: interview.status,
               }}
-              onMarkComplete={interview.status === 'scheduled' ? () => handleMarkComplete(interview.id) : undefined}
+              onMarkComplete={interview.status === 'scheduled' ? () => setCompletingInterview(interview) : undefined}
             />
           ))}
         </div>
       )}
+
+      {completingInterview && (
+        <CompleteInterviewModal
+          isOpen={!!completingInterview}
+          onClose={() => setCompletingInterview(null)}
+          interview={{
+            id: completingInterview.id,
+            applicant_name: completingInterview.applicant_name,
+            date: formatDate(completingInterview.interview_date),
+            time: formatTime(completingInterview.interview_time),
+          }}
+          onSubmit={handleCompleteSubmit}
+        />
+      )}
     </div>
   );
 }
+

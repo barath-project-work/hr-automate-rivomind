@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { useToast } from '@/providers';
+import { useAuth, useToast } from '@/providers';
 import { generateGoogleAppsScript, ColumnMapping } from '@/lib/google-sync';
 
 interface GoogleSyncModalProps {
@@ -15,6 +15,7 @@ interface GoogleSyncModalProps {
 
 export function GoogleSyncModal({ isOpen, onClose, onSyncComplete }: GoogleSyncModalProps) {
   const { addToast } = useToast();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'sheet' | 'webhook'>('sheet');
 
   // Sheet sync state
@@ -63,7 +64,7 @@ export function GoogleSyncModal({ isOpen, onClose, onSyncComplete }: GoogleSyncM
       const res = await fetch('/api/hr/sync-sheet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sheetUrl }),
+        body: JSON.stringify({ sheetUrl, hrId: user?.id }),
       });
 
       const data = await res.json();
@@ -114,6 +115,7 @@ export function GoogleSyncModal({ isOpen, onClose, onSyncComplete }: GoogleSyncM
         body: JSON.stringify({
           sheetUrl,
           columnMapping: columnMap,
+          hrId: user?.id,
         }),
       });
 
