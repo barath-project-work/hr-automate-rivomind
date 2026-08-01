@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  :root {
+    --font-sans: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --primary-blue: #3B5BFE;
+    --canvas-bg: #F0F5FD;
+    --card-bg: #FFFFFF;
+    --border-gray: #B3B3B3;
+    --success-green: #34C759;
+    --warning-orange: #FF8D28;
+    --error-red: #EF6B6B;
+    --soft-blue: #A5CBF0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #F0F5FD;
+    color: #000000;
+  }
+}
+
+/* Custom Figma Utility Tokens */
+.bg-figma-canvas {
+  background-color: #F0F5FD;
+}
+
+.bg-figma-blue {
+  background-color: #3B5BFE;
+}
+
+.text-figma-blue {
+  color: #3B5BFE;
+}
+
+.border-figma-gray {
+  border-color: #B3B3B3;
+}
+
+.shadow-figma-subtle {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.shadow-figma-medium {
+  box-shadow: 0 4px 12px rgba(59, 91, 254, 0.12);
+}
